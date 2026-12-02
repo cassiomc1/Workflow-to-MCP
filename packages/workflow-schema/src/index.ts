@@ -14,20 +14,26 @@ const text = z
 const url = z
   .string()
   .max(2048)
-  .refine((v) => {
-    try {
-      const u = new URL(v);
-      return (
-        ["http:", "https:"].includes(u.protocol) &&
-        !u.username &&
-        !u.password &&
-        !u.hash &&
-        !u.search
-      );
-    } catch {
-      return false;
-    }
-  }, "Only HTTP(S) URLs without credentials, query strings, or fragments.");
+  .refine(
+    (v) => {
+      try {
+        const u = new URL(v);
+        return (
+          ["http:", "https:"].includes(u.protocol) &&
+          !u.username &&
+          !u.password &&
+          !/[?#]/.test(u.href)
+        );
+      } catch {
+        return false;
+      }
+    },
+    {
+      abort: true,
+      message:
+        "Only HTTP(S) URLs without credentials, query strings, or fragments.",
+    },
+  );
 export const originSchema = url.refine((v) => new URL(v).origin === v);
 const property = z.strictObject({
   type: z.union([

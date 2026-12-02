@@ -77,10 +77,51 @@ describe("versioned workflow contract", () => {
       "http://user:pass@127.0.0.1:4173",
       "http://127.0.0.1:4173/?token=x",
       "http://127.0.0.1:4173/#secret",
+      "http://127.0.0.1:4173/?",
+      "http://127.0.0.1:4173/#",
       "https://unapproved.example",
     ])
-      expect(() => parseWorkflow({ ...w, entrypoint })).toThrow();
+      expect(() => parseWorkflow({ ...w, entrypoint })).toThrowError(
+        expect.objectContaining({ code: "WORKFLOW_INVALID" }),
+      );
+    expect(
+      parseWorkflow({ ...w, entrypoint: "http://127.0.0.1:4173/%3F%23" })
+        .entrypoint,
+    ).toBe("http://127.0.0.1:4173/%3F%23");
   });
+  it.each(["1.0.0", "1.1.0"])(
+    "reports malformed URLs as workflow validation errors in format %s",
+    async (schemaVersion) => {
+      const w = { ...(await fixtureWorkflow()), schemaVersion };
+      const malformed = "not-a-url";
+      for (const invalid of [
+        { ...w, entrypoint: malformed },
+        { ...w, policy: { ...w.policy, allowedOrigins: [malformed] } },
+        {
+          ...w,
+          steps: [
+            { id: "sbad", kind: "navigate", timeoutMs: 1000, url: malformed },
+            ...w.steps,
+          ],
+        },
+        {
+          ...w,
+          steps: [
+            {
+              id: "sbad",
+              kind: "waitForURL",
+              timeoutMs: 1000,
+              urlPattern: malformed,
+            },
+            ...w.steps,
+          ],
+        },
+      ])
+        expect(() => parseWorkflow(invalid)).toThrowError(
+          expect.objectContaining({ code: "WORKFLOW_INVALID" }),
+        );
+    },
+  );
   it("validates types, missing args, bounds and unknown args before execution", async () => {
     const w = await fixtureWorkflow();
     for (const args of [
