@@ -199,7 +199,8 @@ export async function executeStep(
       return;
     }
     if (step.kind === "waitForURL") {
-      await page.waitForURL((url) => url.href === step.urlPattern, {
+      const expected = new URL(step.urlPattern).href;
+      await page.waitForURL((url) => url.href === expected, {
         timeout: remaining(),
       });
       return;

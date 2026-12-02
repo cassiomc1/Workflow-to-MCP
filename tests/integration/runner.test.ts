@@ -54,7 +54,7 @@ it("replays select, check, Enter, exact URL and declarative assertions on actual
         {
           id: "s5",
           kind: "waitForURL",
-          urlPattern: s.demo.origin + "/controls",
+          urlPattern: s.demo.origin + "/unused/../controls",
           timeoutMs: 1000,
         },
         {
